@@ -1,11 +1,26 @@
 const createElements = (arr) => {
     const htmlElements = arr.map(el => `<span class="btn">${el}</span>`)
-    return(htmlElements.join(" "))
+    return (htmlElements.join(" "))
+}
+
+function pronounceWord(word) {
+  const utterance = new SpeechSynthesisUtterance(word);
+  utterance.lang = "en-US"; // English
+  window.speechSynthesis.speak(utterance);
 }
 
 
 
+const manageSpinner = (status) => {
+    if (status == true) {
+        document.getElementById("spinner").classList.remove("hidden")
+        document.getElementById("word-container").classList.add("hidden")
 
+    } else {
+        document.getElementById("word-container").classList.remove("hidden")
+        document.getElementById("spinner").classList.add("hidden")
+    }
+}
 
 
 const loadLessons = () => {
@@ -20,12 +35,14 @@ const removeActive = () => {
 }
 
 const loadLevelWord = (id) => {
-
+    manageSpinner(true)
     const url = `https://openapi.programming-hero.com/api/level/${id}`
     fetch(url)
         .then(res => res.json())
         .then(data => {
             const clickBtn = document.getElementById(`lesson-btn-${id}`)
+
+
             removeActive()
             clickBtn.classList.add("active")
             displayLevelWord(data.data);
@@ -41,20 +58,6 @@ const loadWordDetail = async (id) => {
 
 }
 
-// {
-// "word": "Brisk",
-// "meaning": "চটপটে / দ্রুত",
-// "pronunciation": "ব্রিস্ক",
-// "level": 3,
-// "sentence": "He took a brisk walk in the morning.",
-// "points": 3,
-// "partsOfSpeech": "adjective",
-// "synonyms": [
-// "quick",
-// "energetic"
-// ],
-// "id": 27
-// }
 
 const displayWordDetails = (word) => {
 
@@ -96,6 +99,7 @@ const displayLevelWord = (words) => {
             <h2 class="font-bold text-4xl">নেক্সট Lesson এ যান</h2>
         </div>
         `;
+        manageSpinner(false)
         return
     }
 
@@ -109,12 +113,12 @@ const displayLevelWord = (words) => {
             <div class="flex justify-between items-center">
                 <button onclick="loadWordDetail(${word.id})" class="btn rounded-sm hover:bg-[#1a90ffb7] bg-[#1a90ff5d]"><i class="fa-solid fa-circle-info"></i></button>
 
-                <button class="btn rounded-sm hover:bg-[#1a90ffcc]  bg-[#1a90ff62]"><i class="fa-solid fa-volume-high"></i></button>
+                <button onclick="pronounceWord('${word.word}')" class="btn rounded-sm hover:bg-[#1a90ffcc]  bg-[#1a90ff62]"><i class="fa-solid fa-volume-high"></i></button>
             </div>
         </div>
         `
         wordContainer.append(card)
-
+        manageSpinner(false)
     })
 }
 
@@ -135,3 +139,19 @@ const displaylessons = (lessons) => {
 };
 
 loadLessons();
+
+document.getElementById("btn-search").addEventListener("click", () =>{
+    removeActive()
+     const input = document.getElementById("input-search");
+     const searchValue = input.value.trim().toLowerCase();
+     
+     fetch("https://openapi.programming-hero.com/api/words/all")
+     .then(res => res.json())
+     .then(data => {
+        const allWords = data.data;
+        
+        const filterWords = allWords.filter(word => word.word.toLowerCase().includes(searchValue))
+        displayLevelWord(filterWords);
+     }
+     );
+})
